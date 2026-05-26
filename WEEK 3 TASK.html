@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Manager App - Week 3 Assessment</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { 
+      font-family: Arial, sans-serif; 
+      max-width: 800px; 
+      margin: 20px auto; 
+      padding: 20px; 
+      background: #f5f5f5;
+    }
+    .container { 
+      background: white; 
+      padding: 25px; 
+      border-radius: 8px; 
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    h1, h2 { color: #333; margin-bottom: 15px; }
+    input, button { 
+      padding: 10px; 
+      margin: 5px 0; 
+      width: 100%; 
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    button { 
+      cursor: pointer; 
+      background: #007bff; 
+      color: white; 
+      border: none; 
+      font-weight: bold;
+    }
+    button:hover { background: #0056b3; }
+    .btn-delete { 
+      background: #dc3545; 
+      width: auto; 
+      padding: 5px 10px; 
+      margin-left: 10px;
+    }
+    .btn-delete:hover { background: #c82333; }
+    .task-item { 
+      background: #f8f9fa; 
+      margin: 10px 0; 
+      padding: 15px; 
+      border-radius: 4px;
+      border-left: 4px solid #007bff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .task-content { flex: 1; }
+    .filter-section { display: flex; gap: 10px; }
+    .filter-section input { flex: 1; }
+    .filter-section button { width: auto; }
+    .weather-result { 
+      margin-top: 10px; 
+      padding: 15px; 
+      background: #e3f2fd; 
+      border-radius: 4px; 
+    }
+    .error { color: #dc3545; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Task Manager App</h1>
+    
+    
+    <form id="taskForm">
+      <label for="taskName">Task Name:</label>
+      <input type="text" id="taskName" placeholder="Enter task name" required>
+      
+      <label for="taskDesc">Description:</label>
+      <input type="text" id="taskDesc" placeholder="Enter description" required>
+      
+      <button type="submit">Add Button</button>
+    </form>
+  </div>
+
+  <div class="container">
+    <h2>Tasks</h2>
+    
+    
+    <div class="filter-section">
+      <input type="text" id="filterInput" placeholder="Filter by keyword...">
+      <button id="filterBtn">Filter</button>
+      <button id="showAllBtn">Show All</button>
+    </div>
+    
+        <ul id="taskList"></ul>
+  </div>
+
+
+  <div class="container">
+    <h2>Weather Feature</h2>
+    <input type="text" id="cityInput" placeholder="Enter city name">
+    <button id="getWeatherBtn">Get Weather</button>
+    <div id="weatherResult"></div>
+  </div>
+
+  <script>
+    
+    let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+    let currentId = tasks.length > 0 ? Math.max(...tasks.map(t => t.id)) + 1 : 1;
+
+    
+    const taskForm = document.getElementById('taskForm');
+    const taskNameInput = document.getElementById('taskName');
+    const taskDescInput = document.getElementById('taskDesc');
+    const taskList = document.getElementById('taskList');
+    const filterInput = document.getElementById('filterInput');
+    const filterBtn = document.getElementById('filterBtn');
+    const showAllBtn = document.getElementById('showAllBtn');
+    const cityInput = document.getElementById('cityInput');
+    const getWeatherBtn = document.getElementById('getWeatherBtn');
+    const weatherResult = document.getElementById('weatherResult');
+
+    
+    taskForm.onsubmit = function(event) {
+      
+      event.preventDefault();
+      
+      
+      const taskName = taskNameInput.value.trim();
+      const taskDesc = taskDescInput.value.trim();
+      
+      if (taskName === '' || taskDesc === '') {
+        alert('Please fill in both fields');
+        return;
+      }
+      
+      
+      const newTask = {
+        id: currentId++,
+        name: taskName,
+        description: taskDesc
+      };
+      
+      
+      tasks.push(newTask);
+      
+      
+      saveTasksToLocalStorage();
+      
+      
+      displayTasks(tasks);
+      
+      taskForm.reset();
+      taskNameInput.focus();
+    };
+
+    
+    function displayTasks(tasksToDisplay) {
+      
+      taskList.innerHTML = '';
+      
+      
+      tasksToDisplay.map(task => {
+        const li = document.createElement('li');
+        li.className = 'task-item';
+        
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'task-content';
+        contentDiv.textContent = `ID: ${task.id} | Task: ${task.name} | Desc: ${task.description}`;
+        
+        
+        const deleteBtn = document.createElement('button');
+        deleteBtn.textContent = 'Delete';
+        deleteBtn.className = 'btn-delete';
+        
+        
+        deleteBtn.onclick = () => deleteTask(task.id);
+        
+        li.appendChild(contentDiv);
+        li.appendChild(deleteBtn);
+        taskList.appendChild(li);
+      });
+    }
+
+    
+    function deleteTask(id) {
+      
+      tasks = tasks.filter(task => task.id !== id);
+      saveTasksToLocalStorage();
+      displayTasks(tasks);
+    }
+
+  
+    filterBtn.onclick = function() {
+      const keyword = filterInput.value.trim().toLowerCase();
+      if (keyword === '') {
+        displayTasks(tasks);
+        return;
+      }
+      
+      const filteredTasks = tasks.filter(task => 
+        task.name.toLowerCase().includes(keyword) || 
+        task.description.toLowerCase().includes(keyword)
+      );
+      displayTasks(filteredTasks);
+    };
+
+    
+    showAllBtn.onclick = function() {
+      filterInput.value = '';
+      displayTasks(tasks);
+    };
+
+    
+    function saveTasksToLocalStorage() {
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    
+    getWeatherBtn.onclick = async function() {
+      const city = cityInput.value.trim();
+      
+      if (city === '') {
+        weatherResult.innerHTML = '<p class="error">Please enter a city name</p>';
+        return;
+      }
+      
+      weatherResult.innerHTML = '<p>Loading...</p>';
+      
+      try {
+        
+        const apiKey = 'YOUR_API_KEY_HERE'; 
+        const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
+        
+       
+        const response = await fetch(url);
+        
+        
+        if (!response.ok) {
+          throw new Error('City not found');
+        }
+        
+        const data = await response.json();
+        
+        
+        weatherResult.innerHTML = `
+          <div class="weather-result">
+            <h3>${data.name}</h3>
+            <p><strong>Temperature:</strong> ${data.main.temp}°C</p>
+            <p><strong>Weather:</strong> ${data.weather[0].description}</p>
+          </div>
+        `;
+      } catch (error) {
+        
+        weatherResult.innerHTML = `<p class="error">Error: ${error.message}. Use a valid API key.</p>`;
+      }
+    };
+
+    
+    displayTasks(tasks);
+  </script>
+</body>
+</html>
